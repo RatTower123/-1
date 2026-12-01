@@ -1,0 +1,559 @@
+
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mySCHOOL — Дневник ученика</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:#26364b;font-family:Arial,sans-serif}
+.hidden{display:none!important}
+header{height:65px;background:white;border-bottom:1px solid #e5eaf1;
+display:flex;align-items:center;padding:0 25px;gap:15px}
+.logo{font-size:21px;font-weight:bold;color:#2768b7}
+.logo span{color:#26364b}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+main{max-width:1150px;margin:30px auto;padding:0 18px}
+button{border:0;border-radius:7px;padding:11px 16px;
+background:#eaf1fb;color:#2868ad;font-weight:bold;cursor:pointer}
+button.primary{background:#2768b7;color:white}
+input,select{width:100%;padding:12px;border:1px solid #dce3ed;
+border-radius:7px;font-size:14px;background:white}
+label{font-size:12px;color:#718096;font-weight:bold}
+.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.authbox{width:min(420px,100%);background:white;padding:30px;
+border-radius:13px;box-shadow:0 10px 35px #243b6012}
+.authbox h1{font-size:23px;margin-top:25px}
+.muted{color:#8290a2;line-height:1.5;font-size:13px}
+.authbox button{width:100%;margin-top:10px}
+.error{color:#bd3e4a;margin-top:12px;font-size:13px}
+h1{font-size:26px;margin:0 0 7px}
+.subtitle{color:#8995a5;margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0}
+.card,.panel{background:white;border:1px solid #e6ebf2;
+border-radius:11px;padding:19px;margin-bottom:17px}
+.card .number{font-size:27px;color:#2768b7;font-weight:bold;margin:10px 0}
+.toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.toolbar .field{flex:1;min-width:145px}
+.tablewrap{overflow:auto;border:1px solid #e8edf3;border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th{background:#f7f9fc;color:#8290a2;font-size:12px;text-align:left}
+th,td{padding:14px 12px;border-bottom:1px solid #edf0f5}
+td{font-size:13px}
+.mark{display:inline-grid;place-items:center;min-width:32px;height:31px;
+border-radius:7px;background:#eaf2ff;color:#2768b7;font-weight:bold}
+.mark.bad{background:#fff0ee;color:#b43c35}
+.mark.good{background:#eaf6ed;color:#267544}
+.notice{background:#f0f6ff;border:1px solid #dfebfb;
+padding:14px;border-radius:8px;color:#526984;margin-top:17px;line-height:1.5}
+.empty{text-align:center;color:#8b97a7;padding:28px}
+@media(max-width:700px){.cards{grid-template-columns:1fr}
+header{padding:0 12px}.header-right{gap:5px}
+main{padding:0 12px}.authbox{padding:23px}}
+</style>
+</head>
+<body>
+
+<!-- ВХОД -->
+<div id="login" class="auth">
+ <div class="authbox">
+  <div class="logo">my<span>SCHOOL</span></div>
+  <h1>Дневник ученика</h1>
+  <p class="muted">Войдите с помощью аккаунта основного портала mySCHOOL.</p>
+
+  <div class="field">
+   <label>Электронная почта</label>
+   <input id="email" type="email" placeholder="Электронная почта">
+  </div>
+
+  <div class="field">
+   <label>Пароль</label>
+   <input id="password" type="password" placeholder="Пароль">
+  </div>
+
+  <button class="primary" id="loginBtn">Войти в дневник</button>
+  <div id="loginError" class="error"></div>
+  <p class="muted">Для входа необходим аккаунт с ролью «Ученик», созданный на основном портале.</p>
+ </div>
+</div>
+
+<!-- ШАПКА -->
+<header id="header" class="hidden">
+ <div class="logo">my<span>SCHOOL</span></div>
+ <div>Дневник ученика</div>
+ <div class="header-right">
+  <span id="userName"></span>
+  <button id="logoutBtn">Выйти</button>
+ </div>
+</header>
+
+<!-- КАБИНЕТ УЧЕНИКА -->
+<main id="studentPage" class="hidden">
+ <h1 id="greeting">Мой дневник</h1>
+ <div class="subtitle">Ваши отметки за поведение на каждом уроке</div>
+
+ <div class="cards">
+  <div class="card">
+   <div class="muted">Количество отметок</div>
+   <div class="number" id="count">0</div>
+   <div class="muted">За выбранный месяц</div>
+  </div>
+  <div class="card">
+   <div class="muted">Средний балл</div>
+   <div class="number" id="average">—</div>
+   <div class="muted">По числовым отметкам</div>
+  </div>
+  <div class="card">
+   <div class="muted">Последняя отметка</div>
+   <div class="number" id="lastMark">—</div>
+   <div class="muted" id="lastDate">Нет записей</div>
+  </div>
+ </div>
+
+ <section class="panel">
+  <h3>Мои отметки</h3>
+  <div class="toolbar">
+   <div class="field">
+    <label>Месяц</label>
+    <input type="month" id="month">
+   </div>
+   <div class="field">
+    <label>Предмет</label>
+    <select id="subjectFilter">
+     <option value="">Все предметы</option>
+    </select>
+   </div>
+   <button id="reset">Сбросить</button>
+  </div>
+
+  <div class="tablewrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Дата</th>
+      <th>Урок</th>
+      <th>Предмет</th>
+      <th>Поведение</th>
+      <th>Комментарий</th>
+     </tr>
+    </thead>
+    <tbody id="studentRows">
+     <tr><td colspan="5" class="empty">Загрузка...</td></tr>
+    </tbody>
+   </table>
+  </div>
+
+  <div class="notice">
+   Отметки обновляются автоматически после их сохранения в классном журнале.
+  </div>
+ </section>
+</main>
+
+<!-- КАБИНЕТ СОТРУДНИКА -->
+<main id="staffPage" class="hidden">
+ <h1>Журнал поведения</h1>
+ <div class="subtitle">Выставление отметок за каждый отдельный урок</div>
+
+ <section class="panel">
+  <h3>Новая отметка</h3>
+  <div class="toolbar">
+   <div class="field">
+    <label>Ученик</label>
+    <select id="studentSelect"></select>
+   </div>
+   <div class="field">
+    <label>Дата</label>
+    <input type="date" id="lessonDate">
+   </div>
+   <div class="field">
+    <label>Номер урока</label>
+    <select id="lessonNumber">
+     <option>1</option><option>2</option><option>3</option>
+     <option>4</option><option>5</option><option>6</option>
+     <option>7</option><option>8</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>Предмет</label>
+    <input id="subject" placeholder="Например, математика">
+   </div>
+  </div>
+
+  <div class="toolbar">
+   <div class="field">
+    <label>Отметка за поведение</label>
+    <select id="mark">
+     <option value="">Выберите</option>
+     <option>Н</option>
+     <option>Б</option>
+     <option>У</option>
+     <option>2</option>
+     <option>3</option>
+     <option>4</option>
+     <option>5</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>Комментарий</label>
+    <input id="comment" placeholder="Необязательно">
+   </div>
+   <button class="primary" id="save">Сохранить отметку</button>
+  </div>
+  <div id="saveMessage" class="muted"></div>
+ </section>
+
+ <section class="panel">
+  <h3>Привязка аккаунтов учеников</h3>
+  <p class="muted">
+   Выберите аккаунт с ролью «Ученик» и соответствующую запись
+   в списке класса. После привязки ученик сможет видеть собственные отметки.
+  </p>
+  <div class="toolbar">
+   <div class="field">
+    <label>Аккаунт ученика</label>
+    <select id="accountSelect"></select>
+   </div>
+   <div class="field">
+    <label>Запись в списке класса</label>
+    <select id="linkStudentSelect"></select>
+   </div>
+   <button class="primary" id="linkBtn">Привязать</button>
+  </div>
+  <div id="linkMessage" class="muted"></div>
+ </section>
+
+ <section class="panel">
+  <h3>Последние отметки</h3>
+  <div class="tablewrap">
+   <table>
+    <thead>
+     <tr><th>Дата</th><th>Ученик</th><th>Урок</th><th>Предмет</th><th>Отметка</th></tr>
+    </thead>
+    <tbody id="staffRows"></tbody>
+   </table>
+  </div>
+ </section>
+</main>
+
+<script type="module">
+import {initializeApp}
+ from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getDatabase,ref,get,set,push,onValue,update
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* КОНФИГУРАЦИЯ ОСНОВНОГО FIREBASE */
+const firebaseConfig = {
+ apiKey:"AIzaSyCgg94UKKmOVaI49N3eo5rdJ8hbicAw69A",
+ authDomain:"myschool-871fe.firebaseapp.com",
+ databaseURL:"https://myschool-871fe-default-rtdb.firebaseio.com",
+ projectId:"myschool-871fe",
+ storageBucket:"myschool-871fe.firebasestorage.app",
+ messagingSenderId:"545211462271",
+ appId:"1:545211462271:web:9fce2c205699df6861054a"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getDatabase(app);
+
+const $=id=>document.getElementById(id);
+let user=null,profile=null;
+let students={},users={},grades={};
+let listeners=[];
+
+const staffRoles=["admin","teacher","assistant","deputy"];
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function entries(obj){
+ return Object.entries(obj||{}).map(([id,value])=>({id,...value}));
+}
+
+function stopListeners(){
+ listeners.forEach(fn=>fn());
+ listeners=[];
+}
+
+function showError(message){
+ $("loginError").textContent=message;
+}
+
+$("loginBtn").onclick=async()=>{
+ showError("");
+ try{
+  await signInWithEmailAndPassword(
+   auth,$("email").value.trim(),$("password").value
+  );
+ }catch(e){
+  showError(e.code==="auth/invalid-credential"
+   ?"Неверная почта или пароль."
+   :e.message);
+ }
+};
+
+$("logoutBtn").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async currentUser=>{
+ stopListeners();
+ user=currentUser;
+
+ if(!currentUser){
+  $("login").classList.remove("hidden");
+  $("header").classList.add("hidden");
+  $("studentPage").classList.add("hidden");
+  $("staffPage").classList.add("hidden");
+  return;
+ }
+
+ try{
+  const snapshot=await get(ref(db,"users/"+currentUser.uid));
+  profile=snapshot.val();
+
+  if(!profile)throw Error("Профиль пользователя не найден.");
+
+  if(profile.role==="student"){
+   $("login").classList.add("hidden");
+   $("header").classList.remove("hidden");
+   $("studentPage").classList.remove("hidden");
+   $("staffPage").classList.add("hidden");
+   $("userName").textContent=profile.displayName||currentUser.email;
+   $("greeting").textContent="Здравствуйте, "+(profile.displayName||"ученик")+"!";
+   startStudent();
+  }else if(staffRoles.includes(profile.role)){
+   $("login").classList.add("hidden");
+   $("header").classList.remove("hidden");
+   $("staffPage").classList.remove("hidden");
+   $("studentPage").classList.add("hidden");
+   $("userName").textContent=profile.displayName||currentUser.email;
+   startStaff();
+  }else{
+   throw Error("Администратор ещё не назначил вам роль «Ученик».");
+  }
+ }catch(e){
+  showError(e.message);
+  await signOut(auth);
+ }
+});
+
+/* ДНЕВНИК УЧЕНИКА */
+
+function startStudent(){
+ if(!profile.studentId){
+  $("studentRows").innerHTML=
+   '<tr><td colspan="5" class="empty">Аккаунт ещё не привязан к ученику. Обратитесь к администратору.</td></tr>';
+  return;
+ }
+
+ const now=new Date();
+ $("month").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+
+ const unsubscribe=onValue(ref(db,"grades"),snapshot=>{
+  grades=snapshot.val()||{};
+  renderStudent();
+ });
+ listeners.push(unsubscribe);
+}
+
+function renderStudent(){
+ const id=profile.studentId;
+ const all=entries(grades)
+  .filter(g=>g.kind==="behavior_lesson"&&g.studentId===id)
+  .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||
+   (Number(b.lessonNumber)||0)-(Number(a.lessonNumber)||0));
+
+ const subjects=[...new Set(all.map(g=>g.subject).filter(Boolean))].sort();
+
+ const old=$("subjectFilter").value;
+ $("subjectFilter").innerHTML=
+  '<option value="">Все предметы</option>'+
+  subjects.map(s=>`<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+ $("subjectFilter").value=subjects.includes(old)?old:"";
+
+ const month=$("month").value;
+ const subject=$("subjectFilter").value;
+
+ const filtered=all.filter(g=>
+  (!month||(g.date||"").startsWith(month))&&
+  (!subject||g.subject===subject)
+ );
+
+ $("count").textContent=filtered.length;
+
+ const numbers=filtered
+  .filter(g=>["2","3","4","5"].includes(String(g.value)))
+  .map(g=>Number(g.value));
+
+ $("average").textContent=numbers.length?
+  (numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(2):"—";
+
+ $("lastMark").textContent=all[0]?.value||"—";
+ $("lastDate").textContent=all[0]?.date||"Нет записей";
+
+ $("studentRows").innerHTML=filtered.length?
+  filtered.map(g=>{
+   let cls=g.value==="2"||g.value==="3"?"bad":
+    g.value==="4"||g.value==="5"?"good":"";
+   return `<tr>
+    <td>${escapeHTML(g.date)}</td>
+    <td>${escapeHTML(g.lessonNumber)}</td>
+    <td>${escapeHTML(g.subject)}</td>
+    <td><span class="mark ${cls}">${escapeHTML(g.value)}</span></td>
+    <td>${escapeHTML(g.comment||"—")}</td>
+   </tr>`;
+  }).join("")
+  :'<tr><td colspan="5" class="empty">Отметок за этот период пока нет</td></tr>';
+}
+
+$("month").onchange=renderStudent;
+$("subjectFilter").onchange=renderStudent;
+
+$("reset").onclick=()=>{
+ const now=new Date();
+ $("month").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ $("subjectFilter").value="";
+ renderStudent();
+};
+
+/* КАБИНЕТ СОТРУДНИКА */
+
+function startStaff(){
+ const u1=onValue(ref(db,"students"),s=>{
+  students=s.val()||{};
+  fillSelects();
+ });
+
+ const u2=onValue(ref(db,"users"),s=>{
+  users=s.val()||{};
+  fillSelects();
+ });
+
+ const u3=onValue(ref(db,"grades"),s=>{
+  grades=s.val()||{};
+  renderStaff();
+ });
+
+ listeners.push(u1,u2,u3);
+
+ const now=new Date();
+ $("lessonDate").value=now.getFullYear()+"-"+
+  String(now.getMonth()+1).padStart(2,"0")+"-"+
+  String(now.getDate()).padStart(2,"0");
+}
+
+function fillSelects(){
+ const list=entries(students).sort((a,b)=>
+  (a.name||"").localeCompare(b.name||"","ru")
+ );
+
+ const options=list.map(s=>
+  `<option value="${escapeHTML(s.id)}">${escapeHTML(s.name||"Ученик")}</option>`
+ ).join("");
+
+ $("studentSelect").innerHTML=options||'<option value="">Нет учеников</option>';
+ $("linkStudentSelect").innerHTML=options||'<option value="">Нет учеников</option>';
+
+ const accounts=entries(users).filter(u=>u.role==="student");
+
+ $("accountSelect").innerHTML=accounts.map(a=>
+  `<option value="${escapeHTML(a.id)}">${escapeHTML(a.displayName||a.email||a.id)}</option>`
+ ).join("")||'<option value="">Нет ученических аккаунтов</option>';
+}
+
+/* СОХРАНЕНИЕ ОТМЕТКИ ЗА ОТДЕЛЬНЫЙ УРОК */
+
+$("save").onclick=async()=>{
+ if(!staffRoles.includes(profile.role))return;
+
+ const studentId=$("studentSelect").value;
+ const date=$("lessonDate").value;
+ const lessonNumber=Number($("lessonNumber").value);
+ const subject=$("subject").value.trim();
+ const value=$("mark").value;
+ const comment=$("comment").value.trim();
+
+ if(!studentId||!date||!subject||!value){
+  $("saveMessage").textContent="Заполните все обязательные поля.";
+  return;
+ }
+
+ try{
+  const record=push(ref(db,"grades"));
+
+  await set(record,{
+   kind:"behavior_lesson",
+   studentId,
+   studentName:students[studentId]?.name||"",
+   date,
+   lessonNumber,
+   subject,
+   value,
+   comment,
+   createdAt:Date.now(),
+   createdBy:user.uid,
+   createdByName:profile.displayName||user.email
+  });
+
+  $("saveMessage").textContent="Отметка успешно сохранена.";
+  $("comment").value="";
+  $("mark").value="";
+ }catch(e){
+  $("saveMessage").textContent=e.message;
+ }
+};
+
+/* ПРИВЯЗКА АККАУНТА К УЧЕНИКУ */
+
+$("linkBtn").onclick=async()=>{
+ if(profile.role!=="admin"){
+  $("linkMessage").textContent="Эту операцию может выполнять только администратор.";
+  return;
+ }
+
+ const uid=$("accountSelect").value;
+ const studentId=$("linkStudentSelect").value;
+
+ if(!uid||!studentId){
+  $("linkMessage").textContent="Выберите аккаунт и ученика.";
+  return;
+ }
+
+ try{
+  await update(ref(db,"users/"+uid),{studentId});
+  $("linkMessage").textContent="Аккаунт успешно привязан.";
+ }catch(e){
+  $("linkMessage").textContent=e.message;
+ }
+};
+
+function renderStaff(){
+ const list=entries(grades)
+  .filter(g=>g.kind==="behavior_lesson")
+  .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))
+  .slice(0,40);
+
+ $("staffRows").innerHTML=list.length?
+  list.map(g=>`<tr>
+   <td>${escapeHTML(g.date)}</td>
+   <td>${escapeHTML(g.studentName)}</td>
+   <td>${escapeHTML(g.lessonNumber)}</td>
+   <td>${escapeHTML(g.subject)}</td>
+   <td><b>${escapeHTML(g.value)}</b></td>
+  </tr>`).join("")
+  :'<tr><td colspan="5" class="empty">Отметок пока нет</td></tr>';
+}
+</script>
+</body>
+</html>
